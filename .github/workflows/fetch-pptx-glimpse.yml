@@ -1,0 +1,35 @@
+# pptx-glimpse (latest) -> js/pptx-glimpse/ as ONE whole .tar.xz of its node_modules (no store/parts),
+# native-addon audit (NATIVE-ADDONS.txt), smoke render to smoke-slide1.png, generated README.md.
+name: fetch-pptx-glimpse
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["fetch/fetch_pptx_glimpse.sh", "fetch/make_sample.cjs", "fetch/smoke_pptx_glimpse.mjs", ".github/workflows/fetch-pptx-glimpse.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: fetch-pptx-glimpse
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+      - name: Install, audit, archive, smoke test
+        run: bash fetch/fetch_pptx_glimpse.sh
+      - name: Size rule (every file < 100 MB)
+        run: if [ -f fetch/size_guard.py ]; then python3 fetch/size_guard.py --check .; fi
+      - name: Commit
+        run: |
+          cat js/pptx-glimpse/NATIVE-ADDONS.txt >> "$GITHUB_STEP_SUMMARY"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A js/pptx-glimpse
+          git diff --cached --quiet && { echo "nothing new"; exit 0; }
+          git commit -q -m "fetch-pptx-glimpse: $(ls js/pptx-glimpse | grep -o 'pptx-glimpse-[0-9.]*[0-9]' | head -1)"
+          for i in 1 2 3; do git pull -q --rebase && git push -q && exit 0; sleep 5; done; exit 1
