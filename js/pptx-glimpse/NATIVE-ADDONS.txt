@@ -1,0 +1,17 @@
+# Native-addon audit of pptx-glimpse-5.3.1 node_modules (Linux x64, v24.22.3, 2026-12-11)
+## *.node files (max GLIBC_ symbol version from objdump -T)
+none
+## packages with binding.gyp
+none
+## packages declaring gypfile / os / cpu / libc / install scripts
+none
+## packages with optionalDependencies (prebuild pattern)
+none
+## known native renderers (sharp, @resvg/resvg-js, canvas, skia-canvas, @napi-rs/canvas)
+absent  sharp
+absent  @resvg/resvg-js
+absent  canvas
+absent  skia-canvas
+absent  @napi-rs/canvas
+## WebAssembly files
+node_modules/@resvg/resvg-wasm/index_bg.wasm  2478606 bytes
