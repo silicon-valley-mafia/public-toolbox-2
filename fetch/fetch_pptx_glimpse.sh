@@ -67,7 +67,7 @@ tar --sort=name --mtime=@315532800 --owner=0 --group=0 --numeric-owner -cf - "$n
 
 # ---- smoke: fresh extract (no npm), sample .pptx made with pptxgenjs in a separate folder ---------
 S=$W/smoke; mkdir -p "$S/gen" "$S/x"
-(cd "$S/gen" && npm init -y >/dev/null && npm install --no-audit --no-fund pptxgenjs >/dev/null && node "$ROOT/fetch/make_sample.cjs" "$S/sample.pptx")
+(cd "$S/gen" && npm init -y >/dev/null && npm install --no-audit --no-fund pptxgenjs >/dev/null && NODE_PATH="$S/gen/node_modules" node "$ROOT/fetch/make_sample.cjs" "$S/sample.pptx")
 tar -xJf "$ARC" -C "$S/x"
 cp "$ROOT/fetch/smoke_pptx_glimpse.mjs" "$S/x/$name/render.mjs"
 (cd "$S" && node "x/$name/render.mjs" sample.pptx "$OUT/smoke-slide1.png" | tee "$W/smoke.txt")
