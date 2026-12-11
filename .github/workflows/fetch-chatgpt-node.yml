@@ -1,0 +1,55 @@
+# The ChatGPT sandbox Node set (chatgpt-node22/npm/package.json, Node v22.16.0): npm install, upstream runtime,
+# smoke test, then DROP every file >= 100 MB (owner rule 2026-12-12: only files under 100 MB), commit.
+name: fetch-chatgpt-node
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["chatgpt-node22/npm/package.json", "fetch/smoke_chatgpt_node.mjs", ".github/workflows/fetch-chatgpt-node.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: fetch-chatgpt-node
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: chatgpt-node22
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22.16.0"
+      - name: npm install (exact versions)
+        working-directory: chatgpt-node22/npm
+        run: |
+          rm -rf node_modules package-lock.json
+          npm install --save-exact --legacy-peer-deps --no-audit --no-fund
+          npm ls --depth=0 > ../npm-ls.txt || true
+      - name: Node v22.16.0 runtime (upstream tarball, checksum checked)
+        run: |
+          mkdir -p node-runtime && cd node-runtime && rm -f node-v22*
+          B=https://nodejs.org/dist/v22.16.0
+          S=$(curl -fsSL $B/SHASUMS256.txt); f=node-v22.16.0-linux-x64.tar.xz
+          curl -fsSL --retry 3 -o "$f" "$B/$f"
+          echo "$S" | grep " $f\$" | tee SHA256SUMS | sha256sum -c -
+      - name: Smoke test
+        working-directory: chatgpt-node22/npm
+        run: |
+          cp ../../fetch/smoke_chatgpt_node.mjs .smoke.mjs; node .smoke.mjs > ../SMOKE.md; rm .smoke.mjs
+          cat ../SMOKE.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Only files under 100 MB (drop and list bigger ones)
+        run: |
+          { echo "# Files not stored (>= 100,000,000 bytes, owner rule 2026-12-12)"; echo; } > SKIPPED.md
+          find . -type f -size +99999999c -printf '%s %p\n' | while read -r s p; do echo "- \`$p\` - $s bytes" >> SKIPPED.md; rm -f "$p"; done
+          grep -q '^- ' SKIPPED.md || echo "none" >> SKIPPED.md
+          cat SKIPPED.md >> "$GITHUB_STEP_SUMMARY"
+          cd .. && python3 fetch/size_guard.py --check .
+      - name: Commit in < 900 MB pushes
+        working-directory: .
+        run: |
+          du -sh chatgpt-node22/* | tee -a "$GITHUB_STEP_SUMMARY"
+          bash fetch/commit_batches.sh "fetch-chatgpt-node" chatgpt-node22
