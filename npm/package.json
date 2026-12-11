@@ -1,0 +1,18 @@
+﻿{
+    "private":  true,
+    "description":  "Reusable PowerPoint generation and rendering toolkit",
+    "name":  "artifacts5-ppt-toolkit",
+    "version":  "1.0.0",
+    "dependencies":  {
+                         "mermaid":  "latest",
+                         "officeparser":  "latest",
+                         "svg-to-img":  "latest",
+                         "d3":  "latest",
+                         "pptxgenjs":  "latest",
+                         "lucide-static":  "latest",
+                         "chart.js":  "latest",
+                         "canvas":  "latest",
+                         "pptx-automizer":  "latest",
+                         "sharp":  "latest"
+                     }
+}

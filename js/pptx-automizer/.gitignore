@@ -1,0 +1,29 @@
+### Node
+node_modules/
+pptx/
+out/
+dist/
+
+### Docs
+# generated API reference (yarn docs:api); the docs corpus itself is committed
+docs/api/
+# Docusaurus build artifacts
+website/build/
+website/.docusaurus/
+
+### Editor
+workspace.code-workspace
+.idea
+
+### Testing
+__tests__/images
+coverage/
+__tests__/pptx-output/
+__tests__/pptx-cache/
+# Tier-3 failure evidence (actual/diff PNGs); baselines ARE committed
+__tests__/visual-output/
+
+### Customer related files
+__customer__/
+src/dev-customer.ts
+

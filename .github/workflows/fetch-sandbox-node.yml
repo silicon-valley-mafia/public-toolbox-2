@@ -1,0 +1,59 @@
+# The claude.ai sandbox Node tool set (sandbox-node22/npm/package.json, Node 22): npm install without
+# install scripts, Playwright browser zips, upstream Node 22 runtime tarball; smoke test, size rule, commit.
+name: fetch-sandbox-node
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["sandbox-node22/npm/package.json", "fetch/fetch_browsers.sh", "fetch/smoke.mjs", ".github/workflows/fetch-sandbox-node.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: fetch-sandbox-node
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: sandbox-node22
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: npm install (no install scripts, no browser downloads)
+        working-directory: sandbox-node22/npm
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "1"
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+        run: |
+          rm -rf node_modules package-lock.json
+          npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+          npm ls --depth=0 > ../npm-ls.txt || true
+      - name: Playwright browser zips
+        run: bash ../fetch/fetch_browsers.sh
+      - name: Node 22 runtime (upstream tarball, checksum checked)
+        run: |
+          mkdir -p node-runtime && cd node-runtime && rm -f node-v22*
+          S=$(curl -fsSL https://nodejs.org/dist/latest-v22.x/SHASUMS256.txt)
+          f=$(echo "$S" | awk '/linux-x64\.tar\.xz$/{print $2}')
+          curl -fsSL --retry 3 -o "$f" "https://nodejs.org/dist/latest-v22.x/$f"
+          echo "$S" | grep " $f\$" | tee SHA256SUMS | sha256sum -c -
+      - name: Smoke test
+        working-directory: sandbox-node22/npm
+        run: |
+          cp ../../fetch/smoke.mjs .smoke.mjs
+          node .smoke.mjs > ../SMOKE.md; rm .smoke.mjs
+          d=$(mktemp -d); tar -xJf ../node-runtime/node-v22*.tar.xz -C "$d"
+          echo "- node-runtime: $("$d"/node-v22*/bin/node --version)" >> ../SMOKE.md
+          cat ../SMOKE.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Size rule (every file < 100 MB)
+        working-directory: .
+        run: python3 fetch/size_guard.py --fix sandbox-node22 && python3 fetch/size_guard.py --check .
+      - name: Commit in < 900 MB pushes
+        working-directory: .
+        run: |
+          du -sh sandbox-node22/* | tee -a "$GITHUB_STEP_SUMMARY"
+          bash fetch/commit_batches.sh "fetch-sandbox-node" sandbox-node22
